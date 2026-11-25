@@ -1,0 +1,9 @@
+[project]
+name = "auto-clip"
+version = "0.1.0"
+description = "Local, authorized video clipping with transcription and AI suggestions"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

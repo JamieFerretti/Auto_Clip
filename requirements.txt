@@ -1,0 +1,13 @@
+pydantic>=2.10,<3
+python-dotenv>=1.0,<2
+openai>=1.68,<3
+faster-whisper>=1.1,<2
+# Faster-Whisper 1.2 uses av.open(metadata_errors=...), removed in newer PyAV.
+av>=11,<17
+httpx>=0.28,<1
+pytest>=8.3,<10
+streamlit>=1.67,<2
+Pillow>=10,<13
+yt-dlp[default]>=2026.11.23
+tzdata>=2025.2
+numpy>=1.24,<3

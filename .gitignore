@@ -1,0 +1,24 @@
+.env
+.env.*
+!.env.example
+.venv/
+.tools/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.egg-info/
+data/
+# User-provided footage and loose media files anywhere in the project.
+input_videos/*
+!input_videos/.gitkeep
+*.mp4
+*.mov
+*.mkv
+*.webm
+client_secret*.json
+*token*.json
+credentials*.json
+*.db
+*.sqlite*
+.coverage
+htmlcov/
