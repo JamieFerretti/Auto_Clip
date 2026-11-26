@@ -46,17 +46,27 @@ def download_status():
     if job.future.done():
         try:
             source = job.future.result()
-            st.session_state["import_notice"] = f"Ready: {source['title']}"
-            st.session_state["manual_source"] = source["id"]
+            complete_import(st.session_state["pipeline"].repository, source,
+                st.session_state.pop("import_return_workspace", "Import"), st.session_state.pop("import_project_name", ""))
         except Exception as exc:
             st.session_state["import_error"] = str(exc) if isinstance(exc, (ValueError, OSError)) else "Download failed. Check dependencies and retry."
         del st.session_state["download_job"]
         st.rerun()
 
 
-def import_panel(settings, repo):
-    show_import = not bool(repo.sources()) or any(key in st.session_state for key in ("import_notice", "import_error", "download_job"))
-    with st.expander("Import video", expanded=show_import):
+def complete_import(repo, source, destination, project_name=""):
+    if destination == "Projects":
+        if project_name.strip():
+            repo.name_project(source["id"], project_name)
+        st.session_state["create_project"] = False
+    st.session_state["import_notice"] = f"Ready: {project_name.strip() or source['title']}"
+    st.session_state["manual_source"] = source["id"]
+    from auto_clip.ui.workflow import queue_navigation
+    queue_navigation(destination, source["id"])
+
+
+def import_panel(settings, repo, *, return_workspace="Import", project_name=""):
+    with st.container():
         if notice := st.session_state.pop("import_notice", None):
             st.success(notice)
         if error := st.session_state.pop("import_error", None):
@@ -72,11 +82,12 @@ def import_panel(settings, repo):
                 try:
                     youtube_id(url.strip())
                     st.session_state["download_job"] = DownloadJob(YouTubeDownloadService(settings, repo), url, authorized)
+                    st.session_state["import_return_workspace"] = return_workspace
+                    st.session_state["import_project_name"] = project_name
                     st.rerun()
                 except ValueError as exc:
                     st.error(str(exc))
             st.caption("Downloads and merges video/audio with the project's FFmpeg. No terminal command is needed.")
-            download_status()
         with local:
             folder = settings.input_dir.resolve()
             st.code(str(folder), language=None)
@@ -100,8 +111,7 @@ def import_panel(settings, repo):
                         with st.spinner("Importing local video…"):
                             source = IngestionService(settings, repo).import_local(chosen, permission,
                                 metadata.get("source_url"), metadata)
-                        st.session_state["import_notice"] = f"Ready: {source['title']}"
-                        st.session_state["manual_source"] = source["id"]
+                        complete_import(repo, source, return_workspace, project_name)
                         st.rerun()
                     except (ValueError, OSError) as exc:
                         st.error(str(exc))

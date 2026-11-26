@@ -65,6 +65,7 @@ def main(argv=None):
             output(source_info(args.url))
             return 0
         pipeline = Pipeline(settings)
+        settings = pipeline.settings
         repository = pipeline.repository
         if args.command == "api-usage":
             from auto_clip.services.api_budget import UsageLedger, usd

@@ -47,7 +47,7 @@ export default function ({parentElement, data, setTriggerValue}) {
     }
     const changed = ['x','y','width','height'].some(key => Math.abs(current[key]-saved.original[key]) > 0.01);
     if (changed) {
-      hint.textContent = 'Updating vertical preview…';
+      hint.textContent = 'Updating crop preview…';
       setTriggerValue('edit', {revision: data.revision, region: saved.id,
         operation: saved.handle ? 'resize' : 'move',
         x: current.x, y: current.y, width: current.width, height: current.height});
@@ -117,6 +117,6 @@ export default function ({parentElement, data, setTriggerValue}) {
     boxes.set(id, box);
   }
   paint();
-  hint.textContent = 'Drag inside the selected box to move it. Drag a corner to resize. Release to update the vertical preview.';
+  hint.textContent = 'Drag inside the selected box to move it. Drag a corner to resize. Release to update the preview. Save Changes to keep your edits.';
   return () => { drag = null; };
 }

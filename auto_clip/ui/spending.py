@@ -18,7 +18,7 @@ def spending_panel(settings, repository):
     with st.expander("API usage details"):
         st.caption(f"All-time estimate: ${usd(totals['total']):.4f} · {totals['requests']} attempts · {totals['input_tokens']} input tokens ({totals['cached_input_tokens']} cached) · {totals['output_tokens']} output tokens")
         rows = ledger.rows()
-        sources = {source["id"]: source["title"] for source in repository.sources()}
+        sources = {source["id"]: source["project_name"] or source["title"] for source in repository.sources(include_deleted=True)}
         days, videos = {}, {}
         for row in rows:
             for group, key in ((days, row["day"]), (videos, row["video_id"])):

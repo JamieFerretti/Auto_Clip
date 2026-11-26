@@ -81,7 +81,8 @@ def render(source: Path, output: Path, start: float, end: float, settings, progr
                         "-filter_complex", filters, "-map", "[outv]", "-map", "0:a:0?", "-r", str(settings.fps),
                         "-c:v", encoder, "-pix_fmt", "yuv420p"]
                 args += ["-preset", "p4", "-cq", "23"] if encoder == "h264_nvenc" else ["-preset", "veryfast", "-crf", "23"]
-                args += ["-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+                args += ["-c:a", "aac", "-profile:a", "aac_low", "-b:a", "192k",
+                         "-ac", "2", "-ar", "48000", "-movflags", "+faststart",
                          "-progress", "pipe:1", "-nostats", str(temporary)]
                 try:
                     with tempfile.TemporaryFile(mode="w+t", encoding="utf-8") as errors:

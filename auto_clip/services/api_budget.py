@@ -119,6 +119,23 @@ class UsageLedger:
     def day(self):
         return self.now().astimezone(self.zone).date().isoformat()
 
+    def limits(self, db):
+        """Honor lowered UI limits even in an already running worker/session."""
+        limit, attempts = self.settings.daily_api_limit_usd, self.settings.api_retry_attempts
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='app_preferences'").fetchone():
+            row = db.execute("SELECT value FROM app_preferences WHERE key='technical_settings'").fetchone()
+            if row:
+                try:
+                    values = json.loads(row[0])
+                    saved_limit = Decimal(str(values.get("daily_api_limit_usd", limit)))
+                    saved_attempts = values.get("api_retry_attempts", attempts)
+                    if not saved_limit.is_finite() or saved_limit < 0 or type(saved_attempts) is not int or not 1 <= saved_attempts <= 3:
+                        raise ValueError()
+                    limit, attempts = min(limit, saved_limit), min(attempts, saved_attempts)
+                except (ValueError, TypeError, ArithmeticError, AttributeError):
+                    raise CostProtectionError("Invalid saved spending limits. No request submitted") from None
+        return limit, attempts
+
     def rows(self, video_id=None):
         with self.connect() as db:
             return [dict(row) for row in db.execute(
@@ -142,7 +159,7 @@ class UsageLedger:
             if video_id is not None:
                 charged = db.execute("SELECT COALESCE(SUM(cost_nano),0) FROM api_usage WHERE day=?", (self.day(),)).fetchone()[0]
                 held = db.execute("SELECT COALESCE(SUM(reserved_nano),0) FROM api_usage WHERE status='pending'").fetchone()[0]
-            result["remaining"] = max(0, nano(self.settings.daily_api_limit_usd) - charged - held)
+            result["remaining"] = max(0, nano(self.limits(db)[0]) - charged - held)
             return result
 
     def cached(self, request_key):
@@ -164,12 +181,13 @@ class UsageLedger:
                 raise CostProtectionError("Identical analysis is in progress or was interrupted. Its budget reservation is retained to prevent duplicate charges")
             if any(row["status"] == "invalid" for row in rows):
                 raise CostProtectionError("This request already returned unusable analysis. Cached billing is retained; change analysis settings before submitting another paid request")
-            if len(rows) >= self.settings.api_retry_attempts:
+            limit, attempts = self.limits(db)
+            if len(rows) >= attempts:
                 raise CostProtectionError("Three-attempt protection reached for this request (or a lower configured cap). No more identical API requests will be submitted")
             charged = db.execute("SELECT COALESCE(SUM(cost_nano),0) FROM api_usage WHERE day=?", (day,)).fetchone()[0]
             held = db.execute("SELECT COALESCE(SUM(reserved_nano),0) FROM api_usage WHERE status='pending'").fetchone()[0]
-            if self.settings.daily_api_limit_usd <= 0 or charged + held + amount > nano(self.settings.daily_api_limit_usd):
-                raise CostProtectionError(f"Daily API limit (${self.settings.daily_api_limit_usd} USD) would be exceeded. No request submitted")
+            if limit <= 0 or charged + held + amount > nano(limit):
+                raise CostProtectionError(f"Daily API limit (${limit} USD) would be exceeded. No request submitted")
             request_id = uuid4().hex
             db.execute("""INSERT INTO api_usage(id,request_key,video_id,day,model,attempt,status,reserved_nano,input_rate,cached_rate,output_rate)
                 VALUES(?,?,?,?,?,?,'pending',?,?,?,?)""", (request_id, request_key, video_id, day,

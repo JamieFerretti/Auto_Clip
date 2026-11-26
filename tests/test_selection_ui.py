@@ -11,7 +11,7 @@ from auto_clip.services.highlights import HighlightService
 from auto_clip.services.ingestion import IngestionService
 from auto_clip.services.transcription import TranscriptionService
 from test_ai_panel import finish_job
-from test_clip_editor import widget
+from test_clip_editor import widget, open_create
 from test_framing import quadrant_video
 from test_video_integration import media_settings
 
@@ -35,6 +35,7 @@ def test_modes_short_opt_in_audio_feedback_and_evaluation_preserve_cost_guards(m
     monkeypatch.setattr("auto_clip.pipeline.TranscriptionService", lambda s: TranscriptionService(s, Model))
     monkeypatch.setattr("auto_clip.pipeline.HighlightService", lambda s: HighlightService(s, client))
     app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=20).run()
+    open_create(app)
     assert widget(app.number_input, "Minimum clip length (seconds)").min == 20
     assert app.multiselect[0].value == ["funny_moments", "streamer_reactions"]
     widget(app.checkbox, "Allow shorter clips (under 20 seconds)").check().run()
@@ -42,10 +43,10 @@ def test_modes_short_opt_in_audio_feedback_and_evaluation_preserve_cost_guards(m
     widget(app.number_input, "Maximum clip length (seconds)").set_value(2).run()
     widget(app.text_area, "Custom selection instructions (optional)").set_value("Prefer funny failed escapes").run()
     widget(app.checkbox, "Use local audio cues (experimental)").check().run()
-    assert widget(app.button, "Generate AI clips").disabled
+    assert widget(app.button, "Generate Highlights").disabled
     widget(app.checkbox, "I authorize paid OpenAI API requests for this analysis").check().run()
     widget(app.checkbox, "I confirm this multi-request or expensive batch within the daily limit").check().run()
-    widget(app.button, "Generate AI clips").click().run()
+    widget(app.button, "Generate Highlights").click().run()
     finish_job(app)
     assert not app.exception and not app.error
     assert client.responses.parse.call_count == 1
@@ -56,6 +57,7 @@ def test_modes_short_opt_in_audio_feedback_and_evaluation_preserve_cost_guards(m
     widget(app.selectbox, "Clip feedback").select("Not funny").run()
     widget(app.button, "Save clip feedback").click().run()
     assert pipeline.repository.feedback_summary(["funny_moments"])["same_modes"] == {"Not funny": 1}
+    open_create(app)
     widget(app.button, "Use cached AI analysis only").click().run()
     # New feedback intentionally changes the prompt; cache-only must stop rather
     # than silently spend another API call on the changed analysis context.

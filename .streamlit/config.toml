@@ -2,3 +2,11 @@
 address = "127.0.0.1"
 headless = true
 fileWatcherType = "none"
+
+[theme]
+base = "dark"
+primaryColor = "#9587ef"
+backgroundColor = "#111218"
+secondaryBackgroundColor = "#1b1d28"
+textColor = "#eeeef5"
+font = "sans serif"

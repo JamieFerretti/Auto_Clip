@@ -5,6 +5,10 @@ import os
 from dotenv import load_dotenv
 from pydantic import BaseModel, ConfigDict, Field
 
+# Only non-secret production preferences may override environment configuration.
+PREFERENCE_FIELDS = {"openai_model", "whisper_model", "device", "daily_api_limit_usd", "api_retry_attempts",
+                     "max_api_requests", "max_output_tokens", "max_transcript_chars"}
+
 
 class Settings(BaseModel):
     model_config = ConfigDict(hide_input_in_errors=True)

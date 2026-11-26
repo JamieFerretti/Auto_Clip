@@ -4,6 +4,7 @@
 
 - [x] Inspect workspace and hardware; scaffold modular Python package.
 - [x] Configuration, dependency diagnostics, Windows PowerShell startup.
+- [x] Foreground editor supervisor, bounded Ctrl+C cleanup, explicit stop command and process-identity checks.
 - [x] YouTube URL validation and optional public source metadata.
 - [x] Authorized local import and bounded HTTPS direct media import.
 - [x] Authorized YouTube URL download in the app, managed FFmpeg merging, completed MP4 validation and library registration.
@@ -32,17 +33,28 @@
 - [x] Word-timed automatic captions and watermark with independent output placement.
 - [x] Local transcription button and AI clip suggestion controls with explicit paid-call authorization.
 - [x] Background AI analysis, optional automatic local rendering, saved scores/reasons and rendered clip playback.
+- [x] Seven production workspaces: Projects, Import, Discover, Editor, Review, Publish placeholder and Settings.
+- [x] Footage-scoped Previous/Next navigation, timeline/score ordering, unreviewed/kept/Trash filters and persistent keep decisions.
+- [x] Recoverable clip deletion/restoration preserving crops, history and rendered assets; rendered MP4 downloads.
 - [x] Durable per-request/video/day token and USD estimates with a default $0.50 daily guard.
 - [x] Atomic budget reservations, concurrent-request deduplication, cache recovery, three-attempt caps and explicit expensive-batch confirmation.
 - [x] Dashboard spending totals and usage breakdowns; CLI usage report; fail-closed unknown pricing.
 - [x] Pixel comparison of preview/render, fallback tests, and Streamlit save/preset/reopen tests.
-- [ ] Full dashboard, import page, and clip library beyond the focused editor's clip selector.
-- [ ] Trim controls and per-clip manual crop/zoom preview matching render geometry.
+- [x] Project cards, cached lightweight candidate cards, source context and multi-clip selection.
+- [x] Homepage project creation with optional names, confirmed deletion, recoverable Project Trash and restoration without erasing media or API spending history.
+- [x] Visual range handles, numeric trim fallback, source playback and exact composition geometry.
 - [ ] Editable captions with clip-relative word timing, presets, ASS burn-in.
-- [ ] Edit metadata; invalidate previous renders/final approvals after edits.
-- [ ] Blurred background framing and final render preview.
+- [x] Editable metadata, atomic clip saves and distinct selected/rendered/publishing-approved states.
+- [x] Conventional clip library/crop/vertical-preview/inspector layout, with a single rendered playback area and sound control.
+- [x] Global branding presets and default Prime Clips watermark for new clips; opt-out in Settings.
+- [x] Review queue, local batch rendering, final approval and explicit unavailable publishing placeholders.
+- [x] Session drafts across inspector tabs, unsaved navigation guard, stale render hiding and persistent creator presets.
+- [ ] Blurred background framing.
 
 ## Phase 3 — Publishing
+
+- [x] Local combined MP4 download from Publish, with persistent ordering, inclusion/exclusion, random shuffle and chronological reset.
+- [x] Back-to-back H.264/AAC assembly with audio/silent-clip alignment, ordered caching and NVENC/CPU fallback.
 
 - [ ] Official Google OAuth, least privileged scopes, protected local tokens, disconnect.
 - [ ] Channel display, final review, explicit upload approval; default private.

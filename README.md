@@ -36,10 +36,66 @@ powershell -ExecutionPolicy Bypass -File .\start.ps1
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\start.ps1 editor
 # Or:
-.\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1
+.\.venv\Scripts\python.exe -m auto_clip.launcher start
 ```
 
-Open `http://127.0.0.1:8501`. Expand **Import video** to download authorized footage from a YouTube URL or select a file from `input_videos`. Pick an existing candidate in the sidebar, or create a manual clip from an imported source without making an AI request.
+Open `http://127.0.0.1:8501`. Auto_Clip uses a dark production workspace with persistent navigation. Each imported source video is a project; choose the **Current project** in the sidebar. Moving between workspaces retains that project.
+
+Keep the launching terminal open. **Ctrl+C** requests shutdown; if Streamlit hangs during cleanup, the launcher terminates its own server process tree after a short grace period. PowerShell also runs an ownership-checked cleanup helper when its native invocation is interrupted. For an explicit stop from another terminal in the project, use:
+
+```powershell
+.\start.ps1 stop
+```
+
+The launcher records only process IDs, creation times and a random ownership token in ignored `.runtime/`. The stop command verifies process creation times before terminating a server; stale records cannot target a reused PID. A second managed launch refuses to start instead of silently creating another server. To use another port, run `.\start.ps1 editor --port 8502`. Direct `python -m streamlit run` bypasses this shutdown protection.
+
+### Production workspaces
+
+| Workspace | Purpose |
+| --- | --- |
+| **Projects** | Create named projects directly on the homepage, resume/open exports, confirm deletion and restore from Project Trash. |
+| **Import** | YouTube/local ingestion, source information, Manual or AI setup and authorized highlight generation. |
+| **Discover** | Lightweight candidate cards with title, duration, timestamp, ranking, explanation, preview, Keep/Reject and multiple selection. |
+| **Editor** | Clip library, source crop canvas and vertical composition, contextual inspector, trim timeline and sticky actions. |
+| **Review** | Selected/rendered/approved queue, final playback, metadata editing, batch rendering and final publishing approval. |
+| **Publish** | Arrange rendered clips and download one combined MP4. Approved queue and disabled future YouTube channel/privacy/schedule fields. |
+| **Settings** | General paths, AI/transcription defaults, API spending/limits, rendering, branding and creator presets. |
+
+On the **Projects** homepage, click **New project**, optionally enter a project name, then import a YouTube URL or a local video in the inline form. The new project appears on the homepage and is selected in the sidebar. Project names are separate from the source video's original title. Importing the same footage again opens its existing project and restores it if it was in Trash, preserving its clips and cached work.
+
+Each active project card has **Delete project**. Review the confirmation, then click **Move project to Trash** or **Cancel deletion**. Deleted projects disappear from the active homepage, sidebar and production workspaces. Choose **Project Trash** on the homepage and click **Restore project** to recover the project with its clips, crop settings, metadata, feedback and exports. Original footage, transcripts, cached analysis, combined exports and API spending records are retained; this does not permanently delete media or free disk space. Final publishing approval is cleared and must be renewed after restoration. Deletion is blocked while that project is processing.
+
+**Manual flow:** Import footage, choose **Manual clipping**, enter the initial range and click **Create clip**. The clip opens in Editor. Choose framing and drag/resize the source boxes. Use the timeline's two handles or **Precise trim points** to change the interval. **Preview position** chooses the representative source frame; **Play selected range** opens source playback with native play/pause/scrubbing. Native source playback rounds bounds outward to whole seconds, while rendering uses exact trim points.
+
+**AI flow:** In Import, choose **AI clipping**, set the maximum clip count and duration range, modes and custom instructions, then explicitly authorize paid processing and click **Generate Highlights**. Advanced model/quality controls are collapsed. Download, transcription and AI progress share a processing area. Completed suggestions open Discover. Candidate cards use cached 480-pixel source thumbnails and on-demand source playback; they do not prerender every vertical output.
+
+The Editor shows only the selected inspector: **Framing**, **Captions**, **Branding** or **Metadata**. Crop, caption, watermark, metadata and trim changes remain in a session draft while switching tabs. **Save Changes** persists them; leaving a changed clip offers Save and continue, Discard and continue or Stay in editor. Unsaved drafts do not survive closing/reloading the browser session, so save before a restart. Changing a hidden inspector never overwrites another inspector's settings.
+
+**Render Preview** saves the draft, keeps the clip and renders its current settings. The center area switches from crop/composition stills to the finished MP4. Unsaved changes hide an outdated render. **Approve Clip** is available only for a saved, kept, rendered clip and marks it approved for publishing; it does not upload it. Metadata-only edits preserve the encoded video and clear final approval. Trim/crop/caption/branding changes invalidate both the render and final approval. Existing rendered files and original footage are retained on disk.
+
+Use **Play with sound** under a video to reset the player mute/volume and start playback through a direct browser click. The status reports native player mute, volume or errors. Tab/site muting and Windows output routing are separate. **Download MP4** lets you compare the exact file in Windows Media Player. Still-frame previews have no audio.
+
+Editor **Delete clip** uses recoverable Trash. Select **Trash** in its library or Discover to restore a clip; source files, crop settings, feedback and rendered files remain. Discover's **Reject** is a review decision and has its own filter. Neither action permanently frees disk space.
+
+### Download a combined video
+
+In **Publish**, use **Combine clips into one MP4**. All kept clips with a current rendered file from the current project appear in **Final video order**; publishing approval is not required for a local download. Keep/render missing clips in Editor or Review first.
+
+- Check the clips to include. Use the up/down arrows to rearrange the rows.
+- **Random order** shuffles the included clips once per click. **Reset to source order** restores chronological order. The displayed sequence and excluded clips are saved per project, including across restarts.
+- Click **Build combined MP4**, then **Download combined MP4**. Optionally enable **Preview combined MP4** to play the exact combined file with sound.
+
+Clips play back to back with no transitions. Their rendered crops, captions and branding are retained. FFmpeg normalizes the finished videos to the configured vertical H.264 output and AAC stereo audio, with NVENC acceleration and CPU fallback. A clip without audio gets silence for its duration so subsequent audio remains aligned. Original footage, individual exports and approval states stay unchanged. No AI request or YouTube upload is made.
+
+Combined files are cached under ignored `data/compilations/`. The cache identity includes the exact ordered clip list and current rendered-file versions. Changing the selected clips, order or a clip's saved render requires building the matching combined video before its download appears. Older combined files remain on disk.
+
+### Presets and settings
+
+**Creator crop presets** live in the Framing inspector. Saving remembers the source creator; Browse saved creators exposes presets across projects. Applying a preset changes only the framing draft. Save Changes persists it. Caption presets provide three size/placement styles using the existing white text/outline renderer; transcript text correction and additional font/color editing are not implemented.
+
+The Branding inspector supports local watermark upload/path, independent placement, size/opacity and saved global presets. **Prime Clips** is included and applies automatically to new clips by default. Disable or change this under **Settings / Branding**. Existing clips keep their branding.
+
+Settings saves non-secret preferences in SQLite, including AI/transcription defaults, CPU encoding preference and the daily API limit (default $0.50). Changing the default model clears custom prices tied to the previous model. Paid confirmation, atomic reservations, cache reuse, bounded requests and a maximum of three attempts remain enforced by the existing services. Settings never displays or stores the API key; credentials remain in `.env`. Restart the app after installing dependencies or changing source code: the local server deliberately disables automatic source watching.
 
 ### Download from a YouTube URL
 
@@ -47,7 +103,7 @@ Open `http://127.0.0.1:8501`. Expand **Import video** to download authorized foo
 2. Confirm permission to download, edit and redistribute it.
 3. Click **Download MP4 and add to library**. Progress updates while the download runs in a local background thread.
 4. The app runs yt-dlp's `bv*+ba/b` format selection, uses the project's FFmpeg to merge separate video/audio streams into MP4, and finalizes AAC audio while copying the video stream. FFmpeg does not need to be on your terminal's PATH.
-5. The completed file is saved as `input_videos/YouTube-VIDEO_ID.mp4` and registered automatically. Use **Create a manual clip** in the sidebar; the imported source is selected for you.
+5. The completed file is saved as `input_videos/YouTube-VIDEO_ID.mp4` and registered automatically. The source is selected for you; choose **AI clipping** or **Manual clipping** in Import.
 
 Repeated downloads of the same video reuse the app's completed MP4. Downloads are validated before registration; temporary streams are cleaned up after normal failures. Source size and free-space limits apply. Playlist URLs are reduced to the single video; active/upcoming livestreams are rejected. No browser cookies, login bypass, or DRM circumvention is configured. Errors preserve any completed MP4 so a failed library import can be retried without another download. A process crash can leave a `.lock` file; remove that lock only after confirming no matching download is running.
 
@@ -58,11 +114,11 @@ YouTube extraction uses the installed [yt-dlp library](https://github.com/yt-dlp
 ### Generate clips with AI
 
 1. Add `OPENAI_API_KEY` and your chosen `OPENAI_MODEL` to `.env`, then restart the app. The key is never displayed. The panel reports configuration presence; this does not verify billing or model access.
-2. Expand **AI clip suggestions** and select an imported source.
+2. In **Import**, select the source in the sidebar and choose **AI clipping**.
 3. Choose the clipping modes (default **Funny moments + Streamer reactions**), optional custom instructions, and a maximum of 1–15 clips (default 8). Full clips default to 20–60 seconds; lowering the minimum below 20 requires **Allow shorter clips (under 20 seconds)**. Returning fewer clips or zero is valid.
 4. Confirm **I authorize paid OpenAI API requests for this analysis** and click **Generate AI clips**. The app transcribes locally if necessary, reuses transcript/analysis caches, and sends only transcript text to OpenAI. Processing runs in a local background thread with progress.
 5. Optionally check **Also render suggested clips automatically** before generating. This selects and renders only the suggestions returned by this analysis. New clips use center crop; existing edits are retained and rejected clips are skipped. Individual render failures do not discard the other results. Uploads never happen automatically.
-6. Review the saved titles, timestamp ranges, scores, explanations and statuses. The top result opens in the sidebar's clip selector. Adjust framing/captions and render again if needed. Completed MP4s are under `data/rendered` and appear in the editor's **Rendered clip** player.
+6. The top result opens in **Discover**. Browse that source's clips, inspect selection details, keep/delete choices and adjust framing/captions. Completed MP4s are under `data/rendered` and appear in the editor's **Rendered clip** player.
 
 **Use cached AI analysis only** performs no OpenAI calls and works without a key or paid authorization when a matching completed analysis cache exists. If it does not, the app stops before the API request. Re-analysis preserves existing review decisions and settings; it does not automatically render unrelated saved/manual clips. Fewer than the requested count can be returned when unsuitable or overlapping candidates are filtered out.
 
@@ -76,7 +132,7 @@ Local scoring uses **humour, entertainment, streamer reaction, opening hook, sta
 
 Duration checks apply to raw proposals, sentence-boundary refinements, cached results, database insertion, persisted results returned by the pipeline, and AI rendering. Raw sub-minimum proposals are rejected rather than padded with silence. Valid proposals may expand to natural word/sentence boundaries within the context allowance; they are rejected if that expansion violates the configured range. Chunk overlap includes the maximum clip length plus setup/reaction context, subject to a bounded character budget so small chunks cannot produce near-identical request loops. When context is missing at an edge, abstention is preferred.
 
-**Diagnosis of the earlier seven-second outputs:** the inspected database contained seven AI-style clips ranging from 5.94 to 14.2 seconds. The old validator would reject those at a 20-second minimum, but the UI/schema allowed a minimum as low as one second without an explicit opt-in; selection options were not recorded on clips, and database/render boundaries did not enforce an AI duration policy. The original run's settings cannot be proven from those records. The old prompt also gave cinematic excitement equal prominence with humour. New AI records retain their policy and prompt version. Existing clips, files, crops and caches are preserved; old records are marked **legacy**, and the table shows whether a saved clip fits the currently selected range. A zero-result run does not relabel an older sidebar clip as a new suggestion.
+**Diagnosis of the earlier seven-second outputs:** the inspected database contained seven AI-style clips ranging from 5.94 to 14.2 seconds. The old validator would reject those at a 20-second minimum, but the UI/schema allowed a minimum as low as one second without an explicit opt-in; selection options were not recorded on clips, and database/render boundaries did not enforce an AI duration policy. The original run's settings cannot be proven from those records. The old prompt also gave cinematic excitement equal prominence with humour. New AI records retain their policy and prompt version. Existing clips, files, crops and caches are preserved; old records are marked **legacy**, and analysis reports retain the selection range. A zero-result run does not relabel an older sidebar clip as a new suggestion.
 
 The new prompt/schema/options use new cache identities; old analysis is kept but not silently reused as a v2 result. Existing transcripts and media/render caches remain. Re-analysis requires the normal explicit API authorization and budget checks. No live entertainment-quality improvement has been measured automatically; review new results on your footage using the feedback workflow below.
 
@@ -102,16 +158,16 @@ Optional visual analysis remains a later experiment after review of these transc
 
 1. Choose **Facecam + Gameplay**. The default layout uses 30% facecam above 70% gameplay.
 2. Adjust **Facecam height (%)** between 10% and 90%. Both panel heights are rounded to even output pixels for H.264.
-3. In **Visual preview**, select **Facecam** or **Gameplay** above the source frame. Drag inside the active box to move it, or drag any corner handle to resize it. **Manual crop** supports the same interaction with one box. Resizing keeps the panel's aspect ratio, and boxes stay inside the source. The vertical preview updates when you release the mouse.
-4. Use **Fine-tune crop with sliders** for independent position, crop width/height, or zoom adjustments. Dragging keeps the current size/zoom; resizing sets the selected region's zoom to 1 and stores the new bounds. The final crop snaps to even source pixels for H.264, so very small release-time adjustments are expected. The adjacent vertical preview uses the same FFmpeg crop, scale, vstack, and overlay graph as rendering. Scrub **Preview offset** to edit a different representative frame.
+3. In the Editor source crop canvas, select **Facecam** or **Gameplay** above the source frame. Drag inside the active box to move it, or drag any corner handle to resize it. **Manual crop** supports the same interaction with one box. Resizing keeps the panel's aspect ratio, and boxes stay inside the source. Crop changes update the session draft on release; the adjacent vertical composition updates through the same FFmpeg graph.
+4. Use **Fine-tune crop with sliders** for independent position, crop width/height, or zoom adjustments. Dragging keeps the current size/zoom; resizing sets the selected region's zoom to 1 and stores the new bounds. The final crop snaps to even source pixels for H.264, so very small release-time adjustments are expected. The vertical composition uses the same FFmpeg crop, scale, vstack, and overlay graph as rendering. Scrub **Preview position** to edit a different representative frame.
 5. Under **Captions and watermark**, click **Transcribe video** to generate and save word timestamps locally, then enable **Automatic captions**. This transcribes the whole source once and reuses the result across its clips, with no OpenAI API call. The first run may download model weights; CPU fallback on long videos can take several minutes. You can also enter a local watermark image path. Placement controls refer to the final output, independently of panel boundaries. Captions use clip-relative timing; watermark positions are relative to available space after accounting for image size.
-6. Click **Save Changes**, then **Keep this clip for rendering** and **Save and Render Clip**. Changes invalidate the previous render and final upload approval. CLI `render` uses these saved settings too.
+6. Click **Save Changes**, then **Render Preview** when you want the finished MP4. Changes invalidate the previous render and final upload approval. CLI `render` uses these saved settings too.
 
 **Center crop** remains the default for existing clips. **Manual crop** provides one adjustable crop using the same geometry. Switching modes retains each region's controls. **Reset crop** restores crop defaults without resetting captions or the watermark.
 
-Dragging updates the current draft; click **Save Changes** to persist it for the clip or **Save current crop as preset** to reuse it. Captions and watermark placement are unaffected by dragging. The interactive control uses locally served Streamlit component code with no external JavaScript libraries or additional API calls. Streamlit 1.67 or newer is required; update `requirements.txt` dependencies if needed.
+Dragging updates the session draft; click **Save Changes** to persist the clip or **Save current crop as preset** to reuse its framing. Captions and watermark placement are unaffected by dragging. The interactive control uses locally served Streamlit component code with no external JavaScript libraries or additional API calls. Streamlit 1.67 or newer is required; update `requirements.txt` dependencies if needed.
 
-Under **Creator crop presets**, enter a creator and preset name, then save or apply the crop. Presets contain framing settings only, use normalized coordinates across resolutions, and do not overwrite a clip's caption or watermark placement. Applying a preset changes the draft; save it to persist on that clip. SQLite stores settings separately for every clip. Schema additions are compatible with existing databases and preserve unrelated settings.
+Under **Creator crop presets**, enter a creator and preset name, then save or apply the crop. Presets contain framing settings only, use normalized coordinates across resolutions, and do not overwrite a clip's caption or watermark placement. Saving a preset retains the creator on the source footage and selects the saved preset immediately. **Browse saved creators** also exposes presets from other creators. Applying a preset updates the current clip draft; Save Changes persists it. SQLite stores settings separately for every clip. Schema additions are compatible with existing databases and preserve unrelated settings.
 
 Automatic captions and watermark composition were added with this editor because this checkout had neither previously. It also had no YouTube uploader to integrate or remove; that remains a separate planned feature. Advanced caption editing and automatic facecam detection are not implemented.
 
